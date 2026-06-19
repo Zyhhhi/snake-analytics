@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Snake Analytics — AI驱动的贪吃蛇用户成长与行为分析平台</title>
+<!-- Chart.js loaded dynamically when needed -->
+<style>
+/* ============================================================
+   DESIGN SYSTEM — SaaS Product Dashboard
+   ============================================================ */
+:root {
+  --bg-primary: #080c14;
+  --bg-secondary: #0d1117;
+  --bg-card: #131720;
+  --bg-card-hover: #181e2a;
+  --border: rgba(255,255,255,.06);
+  --border-active: rgba(34,209,114,.25);
+  --text-primary: #e6edf3;
+  --text-secondary: #8b949e;
+  --text-muted: #484f58;
+  --green: #22d172;
+  --green-dim: rgba(34,209,114,.1);
+  --green-glow: rgba(34,209,114,.18);
+  --red: #f85149;
+  --red-dim: rgba(248,81,73,.1);
+  --orange: #d2991d;
+  --orange-dim: rgba(210,153,29,.1);
+  --blue: #58a6ff;
+  --blue-dim: rgba(88,166,255,.1);
+  --purple: #a371f7;
+  --purple-dim: rgba(163,113,247,.1);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
+  --shadow-md: 0 4px 16px rgba(0,0,0,.4);
+  --shadow-lg: 0 8px 32px rgba(0,0,0,.5);
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --transition: 0.2s cubic-bezier(0.4,0,0.2,1);
+  --max-width: 960px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html { background:var(--bg-primary); font-family:var(--font); color:var(--text-primary); }
+body { min-height:100vh; min-height:100dvh; overflow-x:hidden; }
+a { color:var(--green); text-decoration:none; }
+
+/* ── Navigation ── */
+.nav {
+  position:sticky; top:0; z-index:100;
+  background:rgba(13,17,23,.82); backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  padding:0 20px;
+}
+.nav-inner {
+  max-width:var(--max-width); margin:0 auto;
+  display:flex; align-items:center; height:56px; gap:4px;
+}
+.nav-logo {
+  font-size:18px; font-weight:800; letter-spacing:-0.3px;
+  background:linear-gradient(135deg, var(--green), #4ade80);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text; margin-right:auto; cursor:pointer;
+}
+.nav-link {
+  padding:8px 14px; border-radius:var(--radius-sm);
+  font-size:13px; font-weight:500; color:var(--text-secondary);
+  cursor:pointer; transition:var(--transition); white-space:nowrap;
+  border:none; background:none; font-family:inherit;
+}
+.nav-link:hover { color:var(--text-primary); background:rgba(255,255,255,.04); }
+.nav-link.active { color:var(--green); background:var(--green-dim); }
+.nav-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  background:var(--green-dim); color:var(--green);
+  padding:4px 10px; border-radius:20px;
+  font-size:12px; font-weight:600; margin-left:8px;
+}
+
+/* ── Layout ── */
+.page { display:none; max-width:var(--max-width); margin:0 auto; padding:28px 20px 80px; }
+.page.active { display:block; }
+.page-title { font-size:24px; font-weight:700; letter-spacing:-0.3px; margin-bottom:4px; }
+.page-subtitle { color:var(--text-secondary); font-size:14px; margin-bottom:24px; }
+
+/* ── Cards ── */
+.card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:20px 24px;
+  transition:var(--transition);
+}
+.card:hover { border-color:rgba(255,255,255,.1); }
+.card-header { font-size:15px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.card-grid { display:grid; gap:16px; }
+.card-grid.cols2 { grid-template-columns:1fr 1fr; }
+.card-grid.cols3 { grid-template-columns:repeat(3,1fr); }
+.card-grid.cols4 { grid-template-columns:repeat(4,1fr); }
+
+/* ── Stats ── */
+.stat-card { text-align:center; padding:16px; }
+.stat-value { font-size:32px; font-weight:800; line-height:1.2; }
+.stat-value.g { color:var(--green); }
+.stat-value.r { color:var(--red); }
+.stat-value.o { color:var(--orange); }
+.stat-value.b { color:var(--blue); }
+.stat-value.p { color:var(--purple); }
+.stat-label { color:var(--text-secondary); font-size:12px; font-weight:500; margin-top:4px; text-transform:uppercase; letter-spacing:.5px; }
+
+/* ── Buttons ── */
+.btn {
+  padding:10px 20px; border-radius:var(--radius-sm); font-size:14px;
+  font-weight:600; cursor:pointer; transition:var(--transition);
+  font-family:var(--font); border:none; display:inline-flex; align-items:center; gap:6px;
+}
+.btn-primary { background:var(--green); color:#000; box-shadow:0 2px 12px var(--green-glow); }
+.btn-primary:hover { background:#1ed760; transform:translateY(-1px); box-shadow:0 4px 20px var(--green-glow); }
+.btn-ghost { background:transparent; border:1px solid rgba(255,255,255,.12); color:var(--text-primary); }
+.btn-ghost:hover { background:rgba(255,255,255,.04); border-color:rgba(255,255,255,.2); }
+.btn-sm { padding:6px 14px; font-size:12px; }
+.btn-lg { padding:14px 32px; font-size:16px; border-radius:var(--radius-md); }
+.btn:active { transform:scale(.97); }
+
+/* ── Tags ── */
+.tag {
+  display:inline-flex; align-items:center; gap:4px;
+  padding:4px 10px; border-radius:20px; font-size:11px; font-weight:600;
+}
+.tag-green { background:var(--green-dim); color:var(--green); }
+.tag-red { background:var(--red-dim); color:var(--red); }
+.tag-orange { background:var(--orange-dim); color:var(--orange); }
+.tag-blue { background:var(--blue-dim); color:var(--blue); }
+.tag-purple { background:var(--purple-dim); color:var(--purple); }
+
+/* ── Home Page ── */
+.hero {
+  text-align:center; padding:40px 20px 24px;
+}
+.hero h1 {
+  font-size:32px; font-weight:800; letter-spacing:-0.5px; margin-bottom:8px;
+  background:linear-gradient(135deg, var(--green), #4ade80, #58a6ff);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text; line-height:1.3;
+}
+.hero .subtitle {
+  color:var(--text-secondary); font-size:15px; margin-bottom:20px;
+}
+.hero-tags { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:32px; }
+.hero-tags .tag { font-size:12px; padding:6px 14px; }
+.entry-cards { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+.entry-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:28px 24px;
+  cursor:pointer; transition:var(--transition); text-align:center;
+}
+.entry-card:hover { border-color:var(--border-active); transform:translateY(-2px); box-shadow:0 4px 24px var(--green-glow); }
+.entry-card .icon { font-size:36px; margin-bottom:12px; }
+.entry-card .title { font-size:16px; font-weight:700; margin-bottom:4px; }
+.entry-card .desc { font-size:12px; color:var(--text-secondary); line-height:1.5; }
+
+/* ── Game Page ── */
+.game-layout { display:flex; gap:20px; align-items:flex-start; }
+.game-main { flex:1; display:flex; flex-direction:column; align-items:center; gap:12px; min-width:0; }
+.game-sidebar { width:210px; display:flex; flex-direction:column; gap:12px; flex-shrink:0; }
+.game-stats-bar { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:4px; }
+.game-stat {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-sm); padding:8px 14px;
+  text-align:center; min-width:65px;
+}
+.game-stat .lbl { color:var(--text-muted); font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+.game-stat .val { font-size:20px; font-weight:800; }
+.game-stat .val.g { color:var(--green); }
+.game-stat .val.r { color:var(--red); }
+.game-stat .val.y { color:var(--orange); }
+.game-stat .val.b2 { color:var(--blue); }
+.canvas-wrap {
+  position:relative; border-radius:var(--radius-lg);
+  box-shadow:0 0 0 1px rgba(255,255,255,.04), 0 0 40px rgba(34,209,114,.04);
+  overflow:hidden; border:1px solid var(--border);
+}
+.canvas-wrap.danger { box-shadow:0 0 0 1px rgba(248,81,73,.3), 0 0 40px rgba(248,81,73,.15); }
+canvas { display:block; background:#0d0f1c; max-width:100%; height:auto; }
+.game-msg { font-size:14px; font-weight:600; min-height:20px; text-align:center; color:var(--red); transition:opacity var(--transition); }
+.game-msg.ok { color:var(--green); }
+.game-actions { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.game-hint { color:var(--text-muted); font-size:11px; text-align:center; }
+.level-progress {
+  width:100%; height:6px; background:rgba(255,255,255,.06); border-radius:3px; overflow:hidden; margin-top:4px;
+}
+.level-progress-fill { height:100%; background:var(--green); border-radius:3px; transition:width .3s ease; }
+
+/* ── D-Pad ── */
+.dpad { display:none; gap:6px; margin-top:4px; }
+.dpad-row { display:flex; gap:6px; justify-content:center; }
+.dpad button {
+  width:52px; height:52px; border:none; border-radius:var(--radius-sm);
+  background:rgba(255,255,255,.05); color:rgba(255,255,255,.4);
+  font-size:20px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  touch-action:manipulation; transition:var(--transition);
+}
+.dpad button:active { background:var(--green-dim); color:var(--green); transform:scale(.94); }
+.dpad .empty { background:transparent; pointer-events:none; }
+
+/* ── Data Center ── */
+.chart-container { position:relative; height:280px; width:100%; }
+.chart-container canvas { width:100% !important; }
+.metrics-report {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:20px 24px;
+}
+.metrics-report h3 { font-size:16px; font-weight:700; margin-bottom:12px; color:var(--green); }
+.metrics-report p { font-size:13px; color:var(--text-secondary); line-height:1.8; margin-bottom:8px; }
+.metrics-report .highlight { color:var(--text-primary); font-weight:600; }
+.insight-box {
+  background:var(--bg-secondary); border-left:3px solid var(--green);
+  border-radius:0 var(--radius-sm) var(--radius-sm) 0;
+  padding:12px 16px; margin-top:12px;
+}
+.insight-box .ititle { font-weight:600; font-size:13px; margin-bottom:4px; }
+.insight-box .itext { font-size:12px; color:var(--text-secondary); line-height:1.6; }
+
+/* ── Persona Card ── */
+.persona-card {
+  background:linear-gradient(135deg, var(--bg-card), var(--bg-card-hover));
+  border:1px solid var(--border); border-radius:var(--radius-lg);
+  padding:24px; text-align:center;
+}
+.persona-type { font-size:28px; font-weight:800; margin-bottom:4px; }
+.persona-traits { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:12px 0; }
+.persona-advice { font-size:13px; color:var(--text-secondary); line-height:1.6; }
+
+/* ── Achievement Page ── */
+.achievement-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:16px; }
+.achievement-card {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-lg); padding:20px; transition:var(--transition);
+  display:flex; gap:14px; align-items:flex-start;
+}
+.achievement-card.unlocked { border-color:rgba(34,209,114,.2); }
+.achievement-card.locked { opacity:.45; }
+.achievement-icon { font-size:32px; flex-shrink:0; }
+.achievement-info { flex:1; }
+.achievement-name { font-size:14px; font-weight:700; margin-bottom:4px; }
+.achievement-desc { font-size:12px; color:var(--text-secondary); margin-bottom:6px; }
+.achievement-date { font-size:11px; color:var(--text-muted); }
+
+/* ── Product Lab Timeline ── */
+.timeline { position:relative; padding-left:32px; }
+.timeline::before { content:''; position:absolute; left:11px; top:0; bottom:0; width:2px; background:var(--border); }
+.timeline-item { position:relative; margin-bottom:28px; }
+.timeline-item::after {
+  content:''; position:absolute; left:-25px; top:4px;
+  width:12px; height:12px; border-radius:50%;
+  background:var(--green); box-shadow:0 0 8px var(--green-glow);
+  border:2px solid var(--bg-primary);
+}
+.timeline-version { font-size:14px; font-weight:700; color:var(--green); margin-bottom:2px; }
+.timeline-title { font-size:15px; font-weight:600; margin-bottom:4px; }
+.timeline-desc { font-size:13px; color:var(--text-secondary); line-height:1.6; margin-bottom:4px; }
+.timeline-meta { font-size:11px; color:var(--text-muted); }
+
+/* ── Modals ── */
+.modal-overlay {
+  display:none; position:fixed; inset:0; z-index:200;
+  background:rgba(0,0,0,.7); backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+  justify-content:center; align-items:center; padding:20px;
+}
+.modal-overlay.active { display:flex; }
+.modal {
+  background:var(--bg-card); border:1px solid var(--border);
+  border-radius:var(--radius-xl); padding:28px 24px;
+  max-width:480px; width:100%; max-height:80vh; overflow-y:auto;
+  box-shadow:var(--shadow-lg); animation:modalIn .3s ease;
+}
+@keyframes modalIn { from{opacity:0;transform:translateY(16px) scale(.96);} to{opacity:1;transform:translateY(0) scale(1);} }
+.modal h3 { font-size:18px; font-weight:700; margin-bottom:12px; }
+.modal-close {
+  float:right; background:none; border:none; color:var(--text-secondary);
+  font-size:20px; cursor:pointer; padding:4px 8px; border-radius:var(--radius-sm);
+}
+.modal-close:hover { background:rgba(255,255,255,.04); color:var(--text-primary); }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+
+/* ── AI Review ── */
+.ai-review .section { margin-bottom:16px; }
+.ai-review .section-title {
+  font-size:13px; font-weight:700; color:var(--green); margin-bottom:6px;
+  display:flex; align-items:center; gap:6px;
+}
+.ai-review .section-text { font-size:13px; color:var(--text-secondary); line-height:1.7; }
+.score-ring {
+  width:80px; height:80px; border-radius:50%;
+  border:3px solid var(--green); display:flex; align-items:center; justify-content:center;
+  margin:0 auto 16px; font-size:28px; font-weight:800; color:var(--green);
+}
+
+/* ── Toast ── */
+.toast {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%); z-index:300;
+  background:var(--bg-card); border:1px solid var(--green);
+  border-radius:var(--radius-md); padding:14px 24px;
+  box-shadow:0 4px 24px rgba(34,209,114,.2);
+  animation:toastIn .4s ease, toastOut .3s ease 2.5s forwards;
+  font-weight:600; font-size:14px; display:flex; align-items:center; gap:8px;
+  pointer-events:none;
+}
+@keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(-20px);} to{opacity:1;transform:translateX(-50%) translateY(0);} }
+@keyframes toastOut { from{opacity:1;transform:translateX(-50%) translateY(0);} to{opacity:0;transform:translateX(-50%) translateY(-20px);} }
+
+/* ── Responsive ── */
+@media (max-width:768px) {
+  .nav-inner { gap:2px; overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .nav-link { padding:6px 10px; font-size:11px; }
+  .nav-logo { font-size:15px; }
+  .hero h1 { font-size:24px; }
+  .entry-cards { grid-template-columns:1fr; }
+  .card-grid.cols2, .card-grid.cols3, .card-grid.cols4 { grid-template-columns:1fr; }
+  .game-layout { flex-direction:column; }
+  .game-sidebar { width:100%; flex-direction:row; flex-wrap:wrap; }
+  .game-sidebar .card { flex:1; min-width:140px; }
+  .dpad { display:flex; flex-direction:column; }
+  .page-title { font-size:20px; }
+  .stat-value { font-size:24px; }
+  .achievement-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="nav-logo" onclick="Router.go('home')">🐍 Snake Analytics</div>
+    <button class="nav-link active" data-nav="home" onclick="Router.go('home')">首页</button>
+    <button class="nav-link" data-nav="game" onclick="Router.go('game')">游戏</button>
+    <button class="nav-link" data-nav="data" onclick="Router.go('data')">数据中心</button>
+    <button class="nav-link" data-nav="achievements" onclick="Router.go('achievements')">成就</button>
+    <button class="nav-link" data-nav="lab" onclick="Router.go('lab')">实验室</button>
+    <span class="nav-badge" id="navLevel">Lv.1</span>
+  </div>
+</nav>
+
+<!-- ============================================================
+     HOME PAGE
+     ============================================================ -->
+<section class="page active" id="page-home">
+  <div class="hero">
+    <h1>AI 驱动的贪吃蛇<br>用户成长与行为分析平台</h1>
+    <div class="subtitle">Product Manager Portfolio Project</div>
+    <div class="hero-tags">
+      <span class="tag tag-green">🎯 产品设计</span>
+      <span class="tag tag-blue">📊 数据分析</span>
+      <span class="tag tag-purple">🤖 AI 应用</span>
+      <span class="tag tag-orange">📈 用户增长</span>
+    </div>
+  </div>
+  <div class="entry-cards">
+    <div class="entry-card" onclick="Router.go('game')">
+      <div class="icon">🎮</div><div class="title">开始游戏</div>
+      <div class="desc">经典贪吃蛇 × AI对手<br>等级成长 · 成就解锁 · AI复盘</div>
+    </div>
+    <div class="entry-card" onclick="Router.go('data')">
+      <div class="icon">📊</div><div class="title">数据中心</div>
+      <div class="desc">用户行为分析<br>玩家画像 · 产品指标 · 死因统计</div>
+    </div>
+    <div class="entry-card" onclick="Router.go('achievements')">
+      <div class="icon">🏆</div><div class="title">成就中心</div>
+      <div class="desc">5项成就等你解锁<br>记录你的成长轨迹</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-bottom:24px;">
+    <button class="btn btn-primary btn-lg" onclick="Router.go('game')">🎮 开始游戏</button>
+    <button class="btn btn-ghost btn-lg" onclick="DemoMode.load()">✨ 作品演示模式</button>
+  </div>
+  <div class="card-grid cols4">
+    <div class="card stat-card"><div class="stat-value g" id="homeTotalGames">0</div><div class="stat-label">总局数</div></div>
+    <div class="card stat-card"><div class="stat-value o" id="homeHighScore">0</div><div class="stat-label">最高分</div></div>
+    <div class="card stat-card"><div class="stat-value b" id="homeAchievements">0</div><div class="stat-label">已解锁成就</div></div>
+    <div class="card stat-card"><div class="stat-value g" id="homeLevel">Lv.1</div><div class="stat-label">当前等级</div></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     GAME PAGE
+     ============================================================ -->
+<section class="page" id="page-game">
+  <div class="game-layout">
+    <div class="game-main">
+      <div class="game-stats-bar">
+        <div class="game-stat"><div class="lbl">得分</div><div class="val g" id="gScore">0</div></div>
+        <div class="game-stat"><div class="lbl">最高</div><div class="val y" id="gBest">0</div></div>
+        <div class="game-stat"><div class="lbl">长度</div><div class="val" id="gLen">3</div></div>
+        <div class="game-stat"><div class="lbl">AI血量</div><div class="val r" id="gAIHP">♥♥♥</div></div>
+        <div class="game-stat"><div class="lbl">用时</div><div class="val b2" id="gTimer">0:00</div></div>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap"><canvas id="c"></canvas></div>
+      <div class="game-msg" id="gMsg"></div>
+      <div class="game-actions">
+        <button class="btn btn-primary" id="btnPause">⏯ 暂停</button>
+        <button class="btn btn-ghost" id="btnRestart">↺ 重来</button>
+      </div>
+      <div class="game-hint" id="gHint"></div>
+      <div class="dpad" id="dpad">
+        <div class="dpad-row"><button class="empty"></button><button class="up">▲</button><button class="empty"></button></div>
+        <div class="dpad-row"><button class="left">◀</button><button class="empty"></button><button class="right">▶</button></div>
+        <div class="dpad-row"><button class="empty"></button><button class="down">▼</button><button class="empty"></button></div>
+      </div>
+    </div>
+    <div class="game-sidebar" id="gameSidebar">
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-header" style="font-size:13px;">🎯 等级进度</div>
+        <div style="font-size:24px;font-weight:800;color:var(--green);" id="sideLevel">Lv.1</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin:4px 0;" id="sideLevelDetail">0 / 20 升级</div>
+        <div class="level-progress"><div class="level-progress-fill" id="sideLevelBar" style="width:0%"></div></div>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-header" style="font-size:13px;">🤖 AI教练</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;" id="aiCoach">点击"开始游戏"获取AI教练建议</div>
+      </div>
+      <div class="card" style="padding:14px 16px;">
+        <div class="card-header" style="font-size:13px;">📋 本局目标</div>
+        <div style="font-size:28px;font-weight:800;color:var(--orange);" id="gameTarget">--</div>
+        <div style="font-size:11px;color:var(--text-muted);">AI推荐目标分数</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     DATA CENTER PAGE
+     ============================================================ -->
+<section class="page" id="page-data">
+  <div class="page-title">📊 数据中心</div>
+  <div class="page-subtitle">用户行为分析 · 玩家画像 · 产品指标</div>
+  <div class="card-grid cols4" style="margin-bottom:20px;">
+    <div class="card stat-card"><div class="stat-value g" id="dataTotalGames">0</div><div class="stat-label">总局数</div></div>
+    <div class="card stat-card"><div class="stat-value o" id="dataHighScore">0</div><div class="stat-label">最高分</div></div>
+    <div class="card stat-card"><div class="stat-value b" id="dataAvgScore">0</div><div class="stat-label">平均得分</div></div>
+    <div class="card stat-card"><div class="stat-value p" id="dataAvgDuration">0min</div><div class="stat-label">平均时长</div></div>
+  </div>
+  <div class="card-grid cols2" style="margin-bottom:20px;">
+    <div class="card"><div class="card-header">📈 最近20局成绩趋势</div><div class="chart-container"><canvas id="chartScores"></canvas></div></div>
+    <div class="card"><div class="card-header">💀 死亡原因分析</div><div class="chart-container"><canvas id="chartDeathCauses"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-bottom:20px;" id="deathReportCard">
+    <div class="card-header">🔍 失败分析报告</div><div id="deathReport" style="font-size:13px;color:var(--text-secondary);line-height:1.8;"></div>
+  </div>
+  <div class="card" style="margin-bottom:20px;" id="personaCard">
+    <div class="card-header">🧬 玩家画像</div><div id="personaContent"></div>
+  </div>
+  <div class="metrics-report" id="metricsReport">
+    <h3>📋 产品运营日报</h3><div id="metricsContent"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     ACHIEVEMENTS PAGE
+     ============================================================ -->
+<section class="page" id="page-achievements">
+  <div class="page-title">🏆 成就中心</div>
+  <div class="page-subtitle">解锁成就，记录你的成长轨迹</div>
+  <div class="card-grid cols3" style="margin-bottom:20px;">
+    <div class="card stat-card"><div class="stat-value g" id="achUnlocked">0</div><div class="stat-label">已解锁</div></div>
+    <div class="card stat-card"><div class="stat-value o" id="achTotal">5</div><div class="stat-label">总成就</div></div>
+    <div class="card stat-card"><div class="stat-value b" id="achRate">0%</div><div class="stat-label">解锁率</div></div>
+  </div>
+  <div class="achievement-grid" id="achievementList"></div>
+</section>
+
+<!-- ============================================================
+     PRODUCT LAB PAGE
+     ============================================================ -->
+<section class="page" id="page-lab">
+  <div class="page-title">🔬 产品实验室</div>
+  <div class="page-subtitle">产品迭代历程 · 版本更新日志</div>
+  <div class="timeline" id="timeline"></div>
+</section>
+
+<!-- ============================================================
+     MODALS
+     ============================================================ -->
+<!-- Level Up -->
+<div class="modal-overlay" id="modalLevelUp">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:48px;margin-bottom:8px;">🎉</div>
+    <h3 style="color:var(--green);">升级了！</h3>
+    <p style="font-size:16px;font-weight:700;margin:8px 0;" id="modalLevelText"></p>
+    <p style="font-size:13px;color:var(--text-secondary);" id="modalLevelReward"></p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn btn-primary" onclick="Modal.hide('modalLevelUp')">太棒了！</button>
+    </div>
+  </div>
+</div>
+
+<!-- Achievement Unlocked -->
+<div class="modal-overlay" id="modalAchievement">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:48px;margin-bottom:8px;" id="modalAchIcon">🏆</div>
+    <h3 style="color:var(--orange);">成就解锁！</h3>
+    <p style="font-size:16px;font-weight:700;margin:8px 0;" id="modalAchName"></p>
+    <p style="font-size:13px;color:var(--text-secondary);" id="modalAchDesc"></p>
+    <div class="modal-actions" style="justify-content:center;">
+      <button class="btn btn-primary" onclick="Modal.hide('modalAchievement')">知道了</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Review Report -->
+<div class="modal-overlay" id="modalReview">
+  <div class="modal ai-review">
+    <button class="modal-close" onclick="Modal.hide('modalReview')">✕</button>
+    <h3>🤖 AI 复盘报告</h3>
+    <div class="score-ring" id="reviewScore">--</div>
+    <div class="section"><div class="section-title">🔍 问题分析</div><div class="section-text" id="reviewProblem"></div></div>
+    <div class="section"><div class="section-title">💡 改进建议</div><div class="section-text" id="reviewAdvice"></div></div>
+    <div class="section"><div class="section-title">📊 本局评价</div><div class="section-text" id="reviewVerdict"></div></div>
+    <div class="section"><div class="section-title">📈 成长趋势</div><div class="section-text" id="reviewTrend"></div></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="Modal.hide('modalReview');Router.go('game');">再来一局</button>
+      <button class="btn btn-ghost" onclick="Modal.hide('modalReview');Router.go('data');">查看数据</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toastContainer"></div>
+
+<!-- ============================================================
+     JAVASCRIPT
+     ============================================================ -->
+<script>
+/* =============================================================
+   SECTION 1 — CONSTANTS & CONFIG
+   ============================================================= */
+const GS=20, COLS=30, ROWS=25;
+
+const LEVELS=[
+  {lv:1, min:0,   name:'初入蛇坑'},
+  {lv:2, min:20,  name:'小试牛刀'},
+  {lv:3, min:50,  name:'渐入佳境'},
+  {lv:4, min:100, name:'蛇中精英'},
+  {lv:5, min:200, name:'万蛇之王'},
+];
+
+const ACHIEVEMENTS=[
+  {id:'first10',   name:'新手蛇王',  desc:'单局得分达到10分',             icon:'🐣', check:(r)=>r.score>=10},
+  {id:'first50',   name:'吞噬者',    desc:'单局得分达到50分',             icon:'🐍', check:(r)=>r.score>=50},
+  {id:'first100',  name:'无敌巨蟒',  desc:'单局得分达到100分',            icon:'🐉', check:(r)=>r.score>=100},
+  {id:'survivor5', name:'持久大师',  desc:'单局游戏时长超过5分钟',         icon:'⏱️', check:(r)=>r.duration>=300},
+  {id:'streak3',   name:'不死传说',  desc:'连续3局得分达到30分',           icon:'🔥', check:(r,d)=>d.consecutive30>=3},
+];
+
+/* =============================================================
+   SECTION 2 — DATA MANAGER
+   ============================================================= */
+const DataManager={
+  _defaults:{
+    totalGames:0, totalPlayTime:0, totalScore:0, highScore:0,
+    deathCauses:{wall:0,self:0,ai:0},
+    gameHistory:[],
+    unlockedAch:[],
+    consecutive30:0,
+  },
+  get(){
+    try{return JSON.parse(localStorage.getItem('snake_data'))||this._defaults;}
+    catch(e){return this._defaults;}
+  },
+  set(data){localStorage.setItem('snake_data',JSON.stringify(data));},
+  reset(){this.set({...this._defaults});return this._defaults;},
+  recordGame(record){
+    const d=this.get();
+    d.totalGames++;
+    d.totalPlayTime+=record.duration;
+    d.totalScore+=record.score;
+    if(record.score>d.highScore)d.highScore=record.score;
+    d.deathCauses[record.deathCause]=(d.deathCauses[record.deathCause]||0)+1;
+    if(record.score>=30)d.consecutive30++; else d.consecutive30=0;
+    d.gameHistory.unshift({score:record.score,duration:record.duration,deathCause:record.deathCause,date:new Date().toISOString()});
+    if(d.gameHistory.length>50)d.gameHistory.length=50;
+    const newAch=[];
+    for(const a of ACHIEVEMENTS){
+      if(d.unlockedAch.includes(a.id))continue;
+      if(a.check(record,d)){d.unlockedAch.push(a.id);newAch.push(a);}
+    }
+    this.set(d);
+    return {data:d,newAchievements:newAch};
+  },
+  getStats(){
+    const d=this.get();
+    const avgScore=d.totalGames>0?Math.round(d.totalScore/d.totalGames):0;
+    const avgDuration=d.totalGames>0?Math.round(d.totalPlayTime/d.totalGames):0;
+    const achRate=Math.round((d.unlockedAch.length/ACHIEVEMENTS.length)*100);
+    return {...d,avgScore,avgDuration,achRate,totalAch:ACHIEVEMENTS.length};
+  },
+  getLevel(score){
+    let lv=LEVELS[0];
+    for(const l of LEVELS){if(score>=l.min)lv=l;}
+    return lv;
+  },
+  getNextLevel(score){
+    for(const l of LEVELS){if(score<l.min)return l;}
+    return null;
+  },
+  loadDemo(){
+    const demo={
+      totalGames:87,totalPlayTime:22380,totalScore:3654,highScore:156,
+      deathCauses:{wall:52,self:28,ai:7},
+      gameHistory:[],
+      unlockedAch:['first10','first50','first100','survivor5','streak3'],
+      consecutive30:4,
+      _demo:true,
+    };
+    const sc=[45,12,78,23,156,34,67,8,91,42,15,55,31,88,19,47,63,28,72,38,51,17,44,95,22,66,33,77,41,59,26,84,14,49,68,35,52,18,73,39,56,21,64,31,86,16,43,69,27,58];
+    const ca=['wall','self','wall','ai','wall','self','wall','wall','self','wall','self','wall','ai','wall','self','wall','wall','self','wall','ai','wall','self','wall','self','wall','wall','self','wall','ai','wall','self','wall','wall','self','wall','ai','wall','self','wall','self','wall','ai','wall','self','wall','wall','self','wall','ai','wall'];
+    const du=[180,95,300,140,520,200,250,60,380,160,110,290,150,410,130,220,310,180,350,170,270,100,320,140,400,160,240,310,190,280,150,330,120,260,340,180,210,130,290,170,250,140,310,190,270,160,230,300,180,280];
+    for(let i=0;i<Math.min(50,sc.length);i++){
+      demo.gameHistory.push({score:sc[i],duration:du[i],deathCause:ca[i],date:new Date(2026,5,19-i).toISOString()});
+    }
+    this.set(demo);
+    return demo;
+  },
+};
+
+/* =============================================================
+   SECTION 3 — PERSONA ENGINE
+   ============================================================= */
+const PersonaEngine={
+  analyze(stats){
+    const totalDeaths=(stats.deathCauses.wall+stats.deathCauses.self+stats.deathCauses.ai)||1;
+    const wallRatio=stats.deathCauses.wall/totalDeaths;
+    if(stats.avgScore>50){
+      return {
+        type:'高手玩家',icon:'👑',color:'#f59e0b',
+        traits:['路线规划能力强','反应速度优秀','生存能力出色'],
+        advice:'你已经具备顶尖玩家的素质，建议挑战更高目标，尝试单局200分以上。可以尝试主动围堵AI蛇，体验不同的游戏策略。',
+      };
+    }
+    if(wallRatio>0.7){
+      return {
+        type:'冒险型玩家',icon:'⚔️',color:'#f85149',
+        traits:['激进风格','追求高收益','边界意识薄弱'],
+        advice:'你的激进风格容易导致撞墙。建议在转向前预留至少两格安全空间，避免贴边移动。尝试将活动范围控制在中央区域，降低边界风险。',
+      };
+    }
+    return {
+      type:'稳健型玩家',icon:'🛡️',color:'#58a6ff',
+      traits:['重视生存','耐心十足','策略保守'],
+      advice:'你的生存能力不错，但得分效率有提升空间。建议在保证安全的前提下，适当增加吃食物的频率，可以尝试利用AI蛇的移动规律来规划路径。',
+    };
+  },
+};
+
+/* =============================================================
+   SECTION 4 — AI REVIEW ENGINE
+   ============================================================= */
+const AIReviewEngine={
+  generate(record,stats){
+    let rating=50;
+    if(record.score>=100)rating=90; else if(record.score>=50)rating=75; else if(record.score>=20)rating=55; else rating=30;
+    if(record.duration>300)rating+=5; if(record.duration<60)rating-=10;
+    rating=Math.min(100,Math.max(10,rating));
+
+    let problem,advice;
+    if(record.deathCause==='wall'){
+      problem='本局主要失败原因是<b>边界判断不足</b>。你在移动过程中未能预留足够的安全空间，导致蛇头直接撞向墙壁。';
+      advice='建议在转向前预留至少<b>两格安全空间</b>。当蛇头距离边界小于3格时，应优先规划远离边界的方向。可以尝试"<b>绕圈策略</b>"：在中央区域画圈移动，逐步扩大活动范围。';
+    }else if(record.deathCause==='self'){
+      problem='你的蛇身长度增加后<b>路径规划不足</b>，导致蛇头与自己的身体发生碰撞。';
+      advice='建议采用<b>外围绕圈策略</b>：沿着可用空间的外围移动，给身体足够的时间散开。避免在狭小空间内急转弯，保持移动方向的稳定性。';
+    }else{
+      problem='本局失败原因是<b>被AI蛇击杀</b>。AI蛇在追击你的尾巴时与你发生了碰撞。';
+      advice='建议<b>利用AI的行为模式</b>：AI蛇会优先追击你的尾巴，你可以利用这一点引导AI蛇撞墙或撞到自己。保持移动的不可预测性，避免让AI蛇预判你的路径。';
+    }
+
+    let verdict;
+    if(record.score>=100)verdict='🏅 <b>恭喜达到高级玩家水平！</b>你的生存能力和路线规划已经超过大部分玩家。继续保持这样的表现，冲击更高目标！';
+    else if(record.score>=50)verdict='👍 <b>表现不错！</b>你已经具备了一定的游戏技巧，但仍有提升空间。注意上述改进建议，你的分数会进一步提升。';
+    else if(record.score>=20)verdict='📚 <b>中规中矩的表现。</b>你正在熟悉游戏机制，多加练习后会发现更多技巧。';
+    else verdict='🌱 <b>万事开头难。</b>每次失败都是一次学习机会。关注AI教练的建议，你会越玩越好！';
+
+    let trend='📊 数据积累中，多玩几局后会展示你的成长趋势分析。';
+    const recentGames=stats.gameHistory.slice(0,10);
+    if(recentGames.length>=2){
+      const recentAvg=Math.round(recentGames.reduce((a,b)=>a+b.score,0)/recentGames.length);
+      const prevSlice=stats.gameHistory.slice(10,20);
+      const prevAvg=prevSlice.length>0?Math.round(prevSlice.reduce((a,b)=>a+b.score,0)/prevSlice.length):recentAvg;
+      if(prevAvg>0&&recentAvg>prevAvg){
+        const pct=Math.round((recentAvg-prevAvg)/prevAvg*100);
+        trend=`📈 相比前10局，最近10局的平均得分<b>提升了${pct}%</b>（${prevAvg} → ${recentAvg}分）。你的水平正在稳步提升！`;
+      }else if(recentAvg<prevAvg){
+        const pct=Math.round((prevAvg-recentAvg)/prevAvg*100);
+        trend=`📉 最近10局平均得分<b>下降了${pct}%</b>（${prevAvg} → ${recentAvg}分）。建议回顾AI教练建议，调整游戏策略。`;
+      }else{
+        trend=`📊 最近10局表现与之前持平（平均${recentAvg}分），水平趋于稳定。可以尝试挑战更高目标来突破瓶颈。`;
+      }
+    }
+    return {rating,problem,advice,verdict,trend};
+  },
+
+  coachAdvice(stats,persona){
+    const nextLv=DataManager.getNextLevel(stats.highScore);
+    const targetScore=nextLv?nextLv.min:200;
+    let advice='';
+    if(stats.totalGames===0){
+      advice='欢迎来到贪吃蛇！这是你的第一局游戏。<br><br>🎯 <b>建议目标：</b>达到10分<br>💡 <b>策略：</b>保持移动，熟悉方向控制，注意不要撞墙';
+    }else if(persona.type==='冒险型玩家'){
+      advice='检测到你有较高的撞墙率。<br><br>🎯 <b>建议目标：</b>减少贴边移动<br>💡 <b>策略：</b>本次重点关注安全距离，在距离边界3格时提前转向';
+    }else if(persona.type==='高手玩家'){
+      advice='高手回归！<br><br>🎯 <b>建议目标：</b>挑战200分大关<br>💡 <b>策略：</b>尝试主动围堵AI蛇，利用AI行为模式获取更多空间';
+    }else{
+      advice='保持你的稳健风格。<br><br>🎯 <b>建议目标：</b>突破最高分<br>💡 <b>策略：</b>在安全前提下适当提高吃食物频率';
+    }
+    return {targetScore,advice};
+  },
+};
+
+/* =============================================================
+   SECTION 5 — MODAL / TOAST
+   ============================================================= */
+const Modal={
+  show(id){document.getElementById(id).classList.add('active');},
+  hide(id){document.getElementById(id).classList.remove('active');},
+};
+
+function showToast(msg,icon='✨'){
+  const el=document.createElement('div');el.className='toast';
+  el.innerHTML=`${icon} ${msg}`;
+  document.getElementById('toastContainer').appendChild(el);
+  setTimeout(()=>el.remove(),3000);
+}
+
+function showAchievementToast(ach){
+  Modal.show('modalAchievement');
+  document.getElementById('modalAchIcon').textContent=ach.icon;
+  document.getElementById('modalAchName').textContent=ach.name;
+  document.getElementById('modalAchDesc').textContent=ach.desc;
+}
+
+function showLevelUpToast(lv){
+  Modal.show('modalLevelUp');
+  document.getElementById('modalLevelText').textContent=`恭喜达到 Lv.${lv.lv} — ${lv.name}`;
+  document.getElementById('modalLevelReward').textContent=lv.lv>=3?'你已经超越了大部分玩家！':'继续努力，更多挑战在前方等你！';
+}
+
+/* =============================================================
+   SECTION 6 — ROUTER
+   ============================================================= */
+const Router={
+  current:'home',
+  go(page){
+    this.current=page;
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+    const pageEl=document.getElementById('page-'+page);
+    if(pageEl)pageEl.classList.add('active');
+    const navEl=document.querySelector(`[data-nav="${page}"]`);
+    if(navEl)navEl.classList.add('active');
+    if(page==='home')UIRefresh.home();
+    if(page==='data'){
+      UIRefresh.dataCenter();
+      loadChartJs(()=>UIRefresh.renderCharts(DataManager.getStats()));
+    }
+    if(page==='achievements')UIRefresh.achievements();
+    if(page==='lab')UIRefresh.lab();
+    if(page==='game'){
+      Game.resize();
+      Game.updateSidebar();
+      if(Game.gameOver||!Game.loop){Game.start();}
+      else if(Game.paused){Game.paused=false;document.getElementById('btnPause').textContent='⏯ 暂停';document.getElementById('gMsg').textContent='';document.getElementById('gMsg').className='game-msg';}
+    }
+    if(page!=='game'){if(!Game.gameOver&&Game.loop)Game.pause();}
+  },
+};
+
+/* =============================================================
+   SECTION 7 — GAME ENGINE
+   ============================================================= */
+const Game={
+  snake:[],aiSnake:[],aiDir:{},aiHP:3,aiAlive:true,aiStepTimer:0,
+  food:{},dir:{},nextDir:{},score:0,best:0,loop:null,speed:140,
+  particles:[],paused:false,gameOver:true,time:0,
+  sessionStart:0,sessionTimer:null,sessionSeconds:0,deathCause:null,
+  actx:null,
+
+  init(){
+    this.snake=[{x:10,y:12},{x:9,y:12},{x:8,y:12}];
+    this.dir={x:1,y:0};this.nextDir={x:1,y:0};
+    this.score=0;this.speed=140;this.particles=[];
+    this.aiSnake=[{x:26,y:20},{x:25,y:20},{x:24,y:20}];
+    this.aiDir={x:-1,y:0};this.aiHP=3;this.aiAlive=true;this.aiStepTimer=0;
+    this.paused=false;this.gameOver=false;this.time=0;
+    this.deathCause=null;
+    this.sessionStart=Date.now();this.sessionSeconds=0;
+    if(this.sessionTimer)clearInterval(this.sessionTimer);
+    this.sessionTimer=setInterval(()=>{if(!this.paused&&!this.gameOver)this.sessionSeconds=Math.floor((Date.now()-this.sessionStart)/1000);},1000);
+    this.best=parseInt(localStorage.getItem('snakeBest')||'0');
+    this.placeFood();this.updateUI();
+    document.getElementById('canvasWrap').classList.remove('danger');
+    document.getElementById('gMsg').textContent='';document.getElementById('gMsg').className='game-msg';
+    document.getElementById('btnPause').textContent='⏯ 暂停';
+  },
+
+  placeFood(){
+    do{this.food={x:Math.floor(Math.random()*COLS),y:Math.floor(Math.random()*ROWS)};}
+    while(this.snake.some(s=>s.x===this.food.x&&s.y===this.food.y)||(this.aiAlive&&this.aiSnake.some(s=>s.x===this.food.x&&s.y===this.food.y)));
+    this.food.bob=0;
+  },
+
+  spawnParticles(x,y,color,count){
+    for(let i=0;i<count;i++){
+      const a=Math.random()*Math.PI*2,s=1+Math.random()*4;
+      this.particles.push({x:x*GS+GS/2,y:y*GS+GS/2,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,decay:.02+Math.random()*.05,color,size:2+Math.random()*3});
+    }
+  },
+
+  hitsSnake(x,y,s){return s.some(seg=>seg.x===x&&seg.y===y);},
+
+  changeDir(dx,dy){
+    if(this.paused||this.gameOver)return;
+    if(dx===-this.dir.x&&dy===-this.dir.y)return;
+    this.nextDir={x:dx,y:dy};
+  },
+
+  aiThink(){
+    if(!this.aiAlive||this.gameOver)return;
+    const target=this.snake[this.snake.length-1],head=this.aiSnake[0];
+    const body=this.snake.slice(0,-1);
+    const moves=[{x:0,y:-1},{x:0,y:1},{x:-1,y:0},{x:1,y:0}];
+    let best=null,bestD=Infinity;
+    for(const m of moves){
+      if(m.x===-this.aiDir.x&&m.y===-this.aiDir.y)continue;
+      const nx=head.x+m.x,ny=head.y+m.y;
+      if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;
+      if(this.hitsSnake(nx,ny,this.aiSnake))continue;
+      if(this.hitsSnake(nx,ny,body))continue;
+      const d=Math.abs(nx-target.x)+Math.abs(ny-target.y);
+      if(d<bestD){bestD=d;best=m;}
+    }
+    if(!best){
+      for(const m of moves){
+        if(m.x===-this.aiDir.x&&m.y===-this.aiDir.y)continue;
+        const nx=head.x+m.x,ny=head.y+m.y;
+        if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;
+        if(this.hitsSnake(nx,ny,this.aiSnake))continue;
+        const d=Math.abs(nx-target.x)+Math.abs(ny-target.y);
+        if(d<bestD){bestD=d;best=m;}
+      }
+    }
+    if(!best)return;
+    this.aiDir=best;
+    const newHead={x:head.x+this.aiDir.x,y:head.y+this.aiDir.y};
+    const tail=this.snake[this.snake.length-1];
+    if(newHead.x===tail.x&&newHead.y===tail.y){this.aiSnake.unshift(newHead);this.die('AI蛇咬到了你的尾巴！');return;}
+    if(this.hitsSnake(newHead.x,newHead.y,body)){
+      this.aiHP--;this.updateAIHP();
+      document.getElementById('canvasWrap').classList.add('danger');setTimeout(()=>document.getElementById('canvasWrap').classList.remove('danger'),300);
+      this.audio('aiHit');this.spawnParticles(newHead.x,newHead.y,'#ff4d5a',6);
+      if(this.aiHP<=0){
+        this.aiAlive=false;this.updateAIHP();
+        this.audio('aiDie');this.spawnParticles(newHead.x,newHead.y,'#ff4d5a',15);
+        document.getElementById('gMsg').textContent='🎉 AI蛇被击败！';document.getElementById('gMsg').className='game-msg ok';
+        return;
+      }
+      this.aiSnake.unshift(newHead);this.aiSnake.pop();return;
+    }
+    this.aiSnake.unshift(newHead);this.aiSnake.pop();
+  },
+
+  step(){
+    if(this.paused||this.gameOver)return;
+    this.time++;this.dir={x:this.nextDir.x,y:this.nextDir.y};
+    const head={x:this.snake[0].x+this.dir.x,y:this.snake[0].y+this.dir.y};
+    if(head.x<0||head.x>=COLS||head.y<0||head.y>=ROWS){this.deathCause='wall';this.die('你撞到了墙壁！');return;}
+    if(this.snake.some(s=>s.x===head.x&&s.y===head.y)){this.deathCause='self';this.die('你撞到了自己！');return;}
+    if(this.aiAlive&&this.hitsSnake(head.x,head.y,this.aiSnake)){this.deathCause='ai';this.die('你撞到了AI蛇！');return;}
+    this.snake.unshift(head);
+    if(head.x===this.food.x&&head.y===this.food.y){
+      this.score+=10;
+      this.spawnParticles(this.food.x,this.food.y,'#22d172',8);this.spawnParticles(this.food.x,this.food.y,'#fff',3);
+      this.audio('eat');this.placeFood();
+      this.speed=Math.max(45,140-this.snake.length*3);
+      clearInterval(this.loop);this.loop=setInterval(()=>{this.step();this.draw();},this.speed);
+    }else{this.snake.pop();}
+    if(this.aiAlive){this.aiStepTimer++;if(this.aiStepTimer>=2){this.aiStepTimer=0;this.aiThink();}}
+    this.updateUI();
+  },
+
+  die(msg){
+    this.gameOver=true;clearInterval(this.loop);this.loop=null;
+    if(this.sessionTimer)clearInterval(this.sessionTimer);
+    this.sessionSeconds=Math.floor((Date.now()-this.sessionStart)/1000);
+    this.audio('die');
+    document.getElementById('canvasWrap').classList.add('danger');
+    document.getElementById('gMsg').textContent='💀 '+(msg||'');document.getElementById('gMsg').className='game-msg';
+    document.getElementById('btnPause').textContent='⏯ 暂停';
+    for(const s of this.snake)this.spawnParticles(s.x,s.y,'#ff4d5a',3);
+    this.spawnParticles(this.snake[0].x,this.snake[0].y,'#f59e0b',10);
+
+    const record={score:this.score,duration:this.sessionSeconds,deathCause:this.deathCause||'wall'};
+    const result=DataManager.recordGame(record);
+
+    if(this.score>this.best){this.best=this.score;localStorage.setItem('snakeBest',this.best);}
+
+    const oldLv=DataManager.getLevel(result.data.totalScore-this.score);
+    const newLv=DataManager.getLevel(result.data.highScore);
+    if(newLv.lv>oldLv.lv){setTimeout(()=>showLevelUpToast(newLv),600);}
+
+    if(result.newAchievements.length>0){
+      setTimeout(()=>{for(const a of result.newAchievements)showAchievementToast(a);},result.newAchievements.length===1?800:600);
+    }
+
+    setTimeout(()=>{
+      const stats=DataManager.getStats();
+      const review=AIReviewEngine.generate(record,stats);
+      this.showReview(review);
+    },1200);
+
+    this.updateUI();this.updateSidebar();
+  },
+
+  showReview(review){
+    document.getElementById('reviewScore').textContent=review.rating;
+    document.getElementById('reviewProblem').innerHTML=review.problem;
+    document.getElementById('reviewAdvice').innerHTML=review.advice;
+    document.getElementById('reviewVerdict').innerHTML=review.verdict;
+    document.getElementById('reviewTrend').innerHTML=review.trend;
+    Modal.show('modalReview');
+  },
+
+  updateUI(){
+    document.getElementById('gScore').textContent=this.score;
+    document.getElementById('gBest').textContent=this.best;
+    document.getElementById('gLen').textContent=this.snake.length;
+    const t=this.sessionSeconds;
+    document.getElementById('gTimer').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  },
+
+  updateAIHP(){
+    const el=document.getElementById('gAIHP');
+    if(!this.aiAlive){el.textContent='💀';el.parentElement.querySelector('.lbl').textContent='AI已死';}
+    else {el.textContent='♥'.repeat(this.aiHP)+'♡'.repeat(3-this.aiHP);el.parentElement.querySelector('.lbl').textContent='AI血量';}
+  },
+
+  updateSidebar(){
+    const stats=DataManager.getStats();
+    const lv=DataManager.getLevel(stats.highScore);
+    const nextLv=DataManager.getNextLevel(stats.highScore);
+    document.getElementById('sideLevel').textContent='Lv.'+lv.lv;
+    document.getElementById('navLevel').textContent='Lv.'+lv.lv;
+    if(nextLv){
+      const progress=stats.highScore-lv.min;
+      const needed=nextLv.min-lv.min;
+      const pct=Math.min(100,Math.round(progress/needed*100));
+      document.getElementById('sideLevelDetail').textContent=`${stats.highScore} / ${nextLv.min} 升级`;
+      document.getElementById('sideLevelBar').style.width=pct+'%';
+    }else{
+      document.getElementById('sideLevelDetail').textContent='已满级！';
+      document.getElementById('sideLevelBar').style.width='100%';
+    }
+    document.getElementById('gBest').textContent=stats.highScore;
+  },
+
+  updateCoach(){
+    const stats=DataManager.getStats();
+    const persona=PersonaEngine.analyze(stats);
+    const coach=AIReviewEngine.coachAdvice(stats,persona);
+    document.getElementById('gameTarget').textContent=coach.targetScore+'分';
+    document.getElementById('aiCoach').innerHTML=coach.advice;
+    this.updateSidebar();
+  },
+
+  start(){
+    if(this.loop)clearInterval(this.loop);
+    this.init();this.updateCoach();
+    this.loop=setInterval(()=>{this.step();this.draw();},this.speed);
+    this.draw();
+  },
+
+  pause(){
+    if(this.gameOver)return;
+    this.paused=!this.paused;
+    document.getElementById('btnPause').textContent=this.paused?'▶ 继续':'⏯ 暂停';
+    document.getElementById('gMsg').textContent=this.paused?'⏸ 已暂停':'';
+    document.getElementById('gMsg').className=this.paused?'game-msg ok':'game-msg';
+  },
+
+  restart(){if(this.loop)clearInterval(this.loop);if(this.sessionTimer)clearInterval(this.sessionTimer);this.start();},
+
+  initAudio(){if(!this.actx)this.actx=new(window.AudioContext||window.webkitAudioContext)();},
+  bp(f,t,d,v,r){
+    if(!this.actx)return;
+    const o=this.actx.createOscillator(),g=this.actx.createGain();
+    o.type=t;o.frequency.setValueAtTime(f,this.actx.currentTime);
+    if(r)o.frequency.linearRampToValueAtTime(r,this.actx.currentTime+d);
+    g.gain.setValueAtTime(v,this.actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,this.actx.currentTime+d);
+    o.connect(g);g.connect(this.actx.destination);o.start();o.stop(this.actx.currentTime+d);
+  },
+  audio(type){
+    this.initAudio();
+    if(type==='eat'){this.bp(660,'square',.07,.15,990);setTimeout(()=>this.bp(990,'square',.05,.1,1320),50);}
+    if(type==='die'){this.bp(220,'sawtooth',.14,.3,90);setTimeout(()=>this.bp(170,'sawtooth',.11,.25,70),100);setTimeout(()=>this.bp(110,'triangle',.09,.4,50),200);}
+    if(type==='aiHit'){this.bp(330,'square',.09,.2,160);}
+    if(type==='aiDie'){this.bp(440,'square',.05,.2,660);setTimeout(()=>this.bp(330,'square',.05,.2,550),40);setTimeout(()=>this.bp(550,'square',.09,.25,880),90);}
+  },
+
+  draw(){
+    try{
+    const C=document.getElementById('c'),X=C.getContext('2d');
+    X.clearRect(0,0,C.width,C.height);
+    X.strokeStyle='rgba(255,255,255,.012)';X.lineWidth=.5;
+    for(let x=0;x<=COLS;x++){X.beginPath();X.moveTo(x*GS,0);X.lineTo(x*GS,C.height);X.stroke();}
+    for(let y=0;y<=ROWS;y++){X.beginPath();X.moveTo(0,y*GS);X.lineTo(C.width,y*GS);X.stroke();}
+    const fb=(this.food.bob=Math.sin(this.time*.15)*3);
+    const fcx=this.food.x*GS+GS/2,fcy=this.food.y*GS+GS/2+fb;
+    const glow=X.createRadialGradient(fcx,fcy,2,fcx,fcy,GS*1.3);
+    glow.addColorStop(0,'rgba(255,77,90,.55)');glow.addColorStop(.5,'rgba(255,77,90,.08)');glow.addColorStop(1,'transparent');
+    X.fillStyle=glow;X.fillRect(this.food.x*GS-GS,this.food.y*GS-GS,GS*3,GS*3);
+    X.fillStyle='#ff4d5a';X.shadowColor='#ff4d5a';X.shadowBlur=12;
+    X.beginPath();X.arc(fcx,fcy,GS/2-2,0,Math.PI*2);X.fill();X.shadowBlur=0;
+    X.fillStyle='rgba(255,255,255,.3)';X.beginPath();X.arc(fcx-2,fcy-3,GS/5,0,Math.PI*2);X.fill();
+
+    if(this.aiAlive){
+      for(let i=this.aiSnake.length-1;i>=0;i--){
+        const s=this.aiSnake[i],cx=s.x*GS+GS/2,cy=s.y*GS+GS/2;
+        if(i===0){
+          const gh=X.createRadialGradient(cx,cy,0,cx,cy,GS);
+          gh.addColorStop(0,'rgba(255,77,90,.25)');gh.addColorStop(1,'transparent');
+          X.fillStyle=gh;X.fillRect(cx-GS,cy-GS,GS*2,GS*2);
+          X.fillStyle='#ff4d5a';X.shadowColor='#ff4d5a';X.shadowBlur=12;
+        }else{X.fillStyle=`rgb(${220-25*i},${55-12*i},${55-12*i})`;X.shadowColor='rgba(255,60,60,.4)';X.shadowBlur=4;}
+        const pad=i===0?1:2;this.roundRect(X,s.x*GS+pad,s.y*GS+pad,GS-pad*2,GS-pad*2,i===0?9:6);
+      }
+      X.shadowBlur=0;
+      const ah=this.aiSnake[0],ahx=ah.x*GS+GS/2,ahy=ah.y*GS+GS/2;
+      X.fillStyle='#fff';X.shadowColor='#fff';X.shadowBlur=2;
+      X.beginPath();X.arc(ahx-3,ahy-4,3.5,0,Math.PI*2);X.fill();X.beginPath();X.arc(ahx+3,ahy-4,3.5,0,Math.PI*2);X.fill();
+      X.shadowBlur=0;X.fillStyle='#111';
+      X.beginPath();X.arc(ahx-3+this.aiDir.x,ahy-4+this.aiDir.y,1.8,0,Math.PI*2);X.fill();
+      X.beginPath();X.arc(ahx+3+this.aiDir.x,ahy-4+this.aiDir.y,1.8,0,Math.PI*2);X.fill();
+    }
+
+    for(let i=this.snake.length-1;i>=0;i--){
+      const s=this.snake[i],cx=s.x*GS+GS/2,cy=s.y*GS+GS/2;
+      const t=i/Math.max(1,this.snake.length-1);
+      const hue=155+(210-155)*(1-t),sat=55+35*(1-t),lit=28+45*t;
+      if(i===0){X.fillStyle=`hsla(${hue},${sat+20}%,${lit+15}%,1)`;X.shadowColor=`hsla(${hue},${sat}%,${lit}%,.85)`;X.shadowBlur=12;}
+      else{
+        const g=X.createRadialGradient(cx,cy,0,cx,cy,GS/2-2);
+        g.addColorStop(0,`hsla(${hue},${sat}%,${lit+12}%,.82)`);g.addColorStop(1,`hsla(${hue},${sat-8}%,${lit-4}%,.65)`);
+        X.fillStyle=g;X.shadowColor=`hsla(${hue},${sat}%,${lit}%,.4)`;X.shadowBlur=4;
+      }
+      const pad=i===0?1:2;this.roundRect(X,s.x*GS+pad,s.y*GS+pad,GS-pad*2,GS-pad*2,i===0?9:6);
+    }
+    X.shadowBlur=0;
+
+    const h=this.snake[0],hcx=h.x*GS+GS/2,hcy=h.y*GS+GS/2,eo=5;
+    let e1x,e1y,e2x,e2y;
+    if(this.dir.x===1){e1x=hcx+eo;e1y=hcy-4;e2x=hcx+eo;e2y=hcy+5;}
+    else if(this.dir.x===-1){e1x=hcx-eo;e1y=hcy-4;e2x=hcx-eo;e2y=hcy+5;}
+    else if(this.dir.y===1){e1x=hcx-4;e1y=hcy+eo;e2x=hcx+5;e2y=hcy+eo;}
+    else{e1x=hcx-4;e1y=hcy-eo;e2x=hcx+5;e2y=hcy-eo;}
+    X.fillStyle='#fff';X.shadowColor='#fff';X.shadowBlur=2;
+    X.beginPath();X.arc(e1x,e1y,4,0,Math.PI*2);X.fill();X.beginPath();X.arc(e2x,e2y,4,0,Math.PI*2);X.fill();
+    X.shadowBlur=0;X.fillStyle='#111';
+    X.beginPath();X.arc(e1x+this.dir.x*1.5,e1y+this.dir.y*1.5,2,0,Math.PI*2);X.fill();
+    X.beginPath();X.arc(e2x+this.dir.x*1.5,e2y+this.dir.y*1.5,2,0,Math.PI*2);X.fill();
+
+    for(const p of this.particles){
+      p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;
+      if(p.life<=0)continue;
+      X.globalAlpha=p.life;X.fillStyle=p.color;X.shadowColor=p.color;X.shadowBlur=4;
+      X.beginPath();X.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);X.fill();
+    }
+    X.globalAlpha=1;X.shadowBlur=0;
+    this.particles=this.particles.filter(p=>p.life>0);
+
+    if(this.paused){
+      X.fillStyle='rgba(0,0,0,.6)';X.fillRect(0,0,C.width,C.height);
+      X.fillStyle='#fff';X.font='bold 32px sans-serif';X.textAlign='center';
+      X.fillText('⏸ 已暂停',C.width/2,C.height/2);X.textAlign='start';
+    }
+    }catch(e){console.error(e);}
+  },
+
+  roundRect(X,x,y,w,h,r){
+    X.beginPath();
+    X.moveTo(x+r,y);X.lineTo(x+w-r,y);
+    X.quadraticCurveTo(x+w,y,x+w,y+r);
+    X.lineTo(x+w,y+h-r);X.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    X.lineTo(x+r,y+h);X.quadraticCurveTo(x,y+h,x,y+h-r);
+    X.lineTo(x,y+r);X.quadraticCurveTo(x,y,x+r,y);
+    X.closePath();X.fill();
+  },
+
+  resize(){
+    const C=document.getElementById('c');if(!C)return;
+    C.width=COLS*GS;C.height=ROWS*GS;
+    const mw=Math.min(window.innerWidth-32,600);
+    C.style.width=mw+'px';C.style.height=(mw*ROWS/COLS)+'px';
+  },
+};
+
+/* =============================================================
+   SECTION 8 — UI REFRESH CONTROLLERS
+   ============================================================= */
+let chartScoresInstance=null;
+let chartDeathInstance=null;
+let chartJsLoaded=false;
+let chartJsLoading=false;
+
+function loadChartJs(cb){
+  if(chartJsLoaded){cb();return;}
+  if(chartJsLoading){setTimeout(()=>loadChartJs(cb),100);return;}
+  chartJsLoading=true;
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+  s.onload=()=>{chartJsLoaded=true;chartJsLoading=false;cb();};
+  s.onerror=()=>{chartJsLoading=false;console.warn('Chart.js CDN加载失败');};
+  document.head.appendChild(s);
+}
+
+const UIRefresh={
+  home(){
+    const st=DataManager.getStats();
+    document.getElementById('homeTotalGames').textContent=st.totalGames;
+    document.getElementById('homeHighScore').textContent=st.highScore;
+    document.getElementById('homeAchievements').textContent=st.unlockedAch.length;
+    const lv=DataManager.getLevel(st.highScore);
+    document.getElementById('homeLevel').textContent='Lv.'+lv.lv;
+    document.getElementById('navLevel').textContent='Lv.'+lv.lv;
+    Game.updateSidebar();
+  },
+
+  dataCenter(){
+    const st=DataManager.getStats();
+    document.getElementById('dataTotalGames').textContent=st.totalGames;
+    document.getElementById('dataHighScore').textContent=st.highScore;
+    document.getElementById('dataAvgScore').textContent=st.avgScore;
+    document.getElementById('dataAvgDuration').textContent=Math.round(st.avgDuration/60)+'min';
+
+    const totalDeaths=(st.deathCauses.wall+st.deathCauses.self+st.deathCauses.ai)||1;
+    const wallPct=Math.round(st.deathCauses.wall/totalDeaths*100);
+    const selfPct=Math.round(st.deathCauses.self/totalDeaths*100);
+    const aiPct=Math.round(st.deathCauses.ai/totalDeaths*100);
+    const maxCause=st.deathCauses.wall>=st.deathCauses.self&&st.deathCauses.wall>=st.deathCauses.ai?'撞墙':st.deathCauses.self>=st.deathCauses.ai?'撞到自己':'被AI蛇击杀';
+    document.getElementById('deathReport').innerHTML=`
+      <p>在所有失败对局中，<b style="color:var(--red);">${wallPct}%</b> 的失败来自<b>撞墙</b>，
+      <b style="color:var(--orange);">${selfPct}%</b> 来自<b>撞到自己</b>，
+      <b style="color:var(--purple);">${aiPct}%</b> 来自<b>AI蛇击杀</b>。</p>
+      <div class="insight-box">
+        <div class="ititle">💡 核心问题</div>
+        <div class="itext">${maxCause}是你的首要死亡原因，占比${Math.max(wallPct,selfPct,aiPct)}%。
+        ${maxCause==='撞墙'?'建议在游戏中有意识地保持与边界的距离，提前规划转向时机。':maxCause==='撞到自己'?'建议采用外围绕圈策略，给身体更多散开空间。':'建议利用AI蛇的追击行为引导其撞墙或撞到自己。'}</div>
+      </div>`;
+
+    const persona=PersonaEngine.analyze(st);
+    document.getElementById('personaContent').innerHTML=`
+      <div class="persona-card">
+        <div class="persona-type" style="color:${persona.color}">${persona.icon} ${persona.type}</div>
+        <div class="persona-traits">${persona.traits.map(t=>`<span class="tag" style="background:rgba(255,255,255,.04);color:var(--text-primary);">${t}</span>`).join('')}</div>
+        <div class="persona-advice">${persona.advice}</div>
+      </div>`;
+
+    const achRate=st.totalAch>0?Math.round(st.unlockedAch.length/st.totalAch*100):0;
+    const daysSinceStart=Math.max(1,Math.ceil((Date.now()-new Date('2026-06-01').getTime())/(86400000)));
+    document.getElementById('metricsContent').innerHTML=`
+      <div class="card-grid cols3" style="margin-bottom:16px;">
+        <div class="card stat-card"><div class="stat-value g">1</div><div class="stat-label">累计玩家（DAU模拟）</div></div>
+        <div class="card stat-card"><div class="stat-value o">${st.totalGames}</div><div class="stat-label">累计游戏局数</div></div>
+        <div class="card stat-card"><div class="stat-value b">${Math.round(st.avgDuration/60)}min</div><div class="stat-label">平均游戏时长</div></div>
+      </div>
+      <div class="card-grid cols3" style="margin-bottom:16px;">
+        <div class="card stat-card"><div class="stat-value p">${achRate}%</div><div class="stat-label">成就解锁率</div></div>
+        <div class="card stat-card"><div class="stat-value o">${Math.round(st.totalGames/daysSinceStart)}局/天</div><div class="stat-label">日均游戏（留存模拟）</div></div>
+        <div class="card stat-card"><div class="stat-value g">${st.highScore>=100?'高':st.highScore>=50?'中':'成长中'}</div><div class="stat-label">活跃度评级</div></div>
+      </div>
+      <div class="insight-box">
+        <div class="ititle">📋 产品运营洞察</div>
+        <div class="itext">
+          <b>核心问题：</b>撞墙占比高达 ${wallPct}%，说明边界预警机制是当前产品最需要优化的方向。<br>
+          <b>优化建议：</b>考虑在下一个版本中增加接近边界时的视觉/触觉预警提示，降低新手玩家的挫败感。<br>
+          <b>增长机会：</b>成就解锁率 ${achRate}%，可增加更多阶段性成就来提升用户留存和长期参与度。
+        </div>
+      </div>`;
+  },
+
+  renderCharts(st){
+    if(!chartJsLoaded){loadChartJs(()=>this.renderCharts(st));return;}
+    if(typeof Chart==='undefined')return;
+    const history=st.gameHistory.slice(0,20).reverse();
+    const labels=history.map((_,i)=>`#${i+1}`);
+    const scores=history.map(h=>h.score);
+    const ctx1=document.getElementById('chartScores');
+    if(ctx1){
+      if(chartScoresInstance)chartScoresInstance.destroy();
+      chartScoresInstance=new Chart(ctx1,{
+        type:'line',
+        data:{labels,datasets:[{label:'得分',data:scores,borderColor:'#22d172',backgroundColor:'rgba(34,209,114,.1)',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#22d172'}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#484f58',font:{size:10}},grid:{display:false}},y:{ticks:{color:'#484f58',font:{size:10}},grid:{color:'rgba(255,255,255,.04)'}}}}
+      });
+    }
+    const ctx2=document.getElementById('chartDeathCauses');
+    if(ctx2){
+      if(chartDeathInstance)chartDeathInstance.destroy();
+      chartDeathInstance=new Chart(ctx2,{
+        type:'doughnut',
+        data:{labels:['撞墙','撞到自己','AI蛇击杀'],datasets:[{data:[st.deathCauses.wall,st.deathCauses.self,st.deathCauses.ai],backgroundColor:['#f85149','#d2991d','#a371f7'],borderColor:'#131720',borderWidth:2}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b949e',padding:16,font:{size:11}}}}}
+      });
+    }
+  },
+
+  achievements(){
+    const st=DataManager.getStats();
+    document.getElementById('achUnlocked').textContent=st.unlockedAch.length;
+    document.getElementById('achRate').textContent=st.achRate+'%';
+    document.getElementById('achievementList').innerHTML=ACHIEVEMENTS.map(a=>{
+      const unlocked=st.unlockedAch.includes(a.id);
+      return `<div class="achievement-card ${unlocked?'unlocked':'locked'}">
+        <div class="achievement-icon">${a.icon}</div>
+        <div class="achievement-info"><div class="achievement-name">${a.name}</div><div class="achievement-desc">${a.desc}</div><div class="achievement-date">${unlocked?'✅ 已解锁':'🔒 未解锁'}</div></div>
+      </div>`;
+    }).join('');
+  },
+
+  lab(){
+    const versions=[
+      {v:'V1.0',date:'2026-06-10',title:'经典贪吃蛇',desc:'基础游戏引擎上线，支持键盘操控，AI对手蛇对战，音效反馈系统。',goal:'验证核心玩法的可玩性和AI对手的趣味性。'},
+      {v:'V1.1',date:'2026-06-12',title:'等级体系',desc:'新增Lv1-Lv5用户成长等级体系，实时等级进度条，升级弹窗提示。',goal:'通过等级体系增强用户成长感和目标驱动，提升留存率。'},
+      {v:'V1.2',date:'2026-06-14',title:'成就体系',desc:'设计5项成就（新手蛇王、吞噬者、无敌巨蟒、持久大师、不死传说），成就解锁弹窗。',goal:'通过阶段性成就激励，提升用户长期参与度和探索欲。'},
+      {v:'V1.3',date:'2026-06-16',title:'数据中心',desc:'用户行为数据分析面板，Chart.js 可视化成绩趋势和死因分布，LocalStorage 数据持久化。',goal:'为用户提供自我认知的数据工具，同时为产品决策提供数据支撑。'},
+      {v:'V1.4',date:'2026-06-18',title:'AI复盘助手',desc:'基于规则引擎的AI对局分析，包含问题定位、改进建议、本局评价、成长趋势四个维度。',goal:'利用AI能力提升用户游戏水平，体现产品的智能化定位。'},
+      {v:'V1.5',date:'2026-06-20',title:'玩家画像 & 产品指标',desc:'基于用户数据自动生成玩家画像（冒险型/稳健型/高手），产品运营日报，核心指标看板。',goal:'完善产品的数据分析和用户认知能力，打造完整的产品体验闭环。'},
+    ];
+    document.getElementById('timeline').innerHTML=versions.map(v=>`
+      <div class="timeline-item"><div class="timeline-version">${v.v}</div><div class="timeline-title">${v.title}</div><div class="timeline-desc">${v.desc}</div><div class="timeline-meta">📅 ${v.date} · 🎯 ${v.goal}</div></div>
+    `).join('');
+  },
+};
+
+/* =============================================================
+   SECTION 9 — DEMO MODE
+   ============================================================= */
+const DemoMode={
+  load(){
+    DataManager.loadDemo();
+    showToast('✨ 演示数据已加载！浏览各页面查看完整效果','🎬');
+    UIRefresh.home();
+    if(Router.current==='data'){UIRefresh.dataCenter();setTimeout(()=>UIRefresh.renderCharts(DataManager.getStats()),200);}
+    if(Router.current==='achievements')UIRefresh.achievements();
+    if(Router.current==='lab')UIRefresh.lab();
+  },
+};
+
+/* =============================================================
+   SECTION 10 — EVENT BINDINGS & INIT
+   ============================================================= */
+document.addEventListener('keydown',e=>{
+  if(Router.current!=='game')return;
+  Game.initAudio();
+  if(e.key==='ArrowUp'||e.key==='w'||e.key==='W'){e.preventDefault();Game.changeDir(0,-1);}
+  else if(e.key==='ArrowDown'||e.key==='s'||e.key==='S'){e.preventDefault();Game.changeDir(0,1);}
+  else if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){e.preventDefault();Game.changeDir(-1,0);}
+  else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){e.preventDefault();Game.changeDir(1,0);}
+  else if(e.key===' '){e.preventDefault();if(Game.gameOver||!Game.loop){Game.restart();}else{Game.pause();}}
+  else if(e.key==='r'||e.key==='R'){e.preventDefault();Game.restart();}
+});
+
+document.getElementById('btnPause').addEventListener('click',()=>{Game.initAudio();if(Game.gameOver||!Game.loop){Game.restart();}else{Game.pause();}});
+document.getElementById('btnRestart').addEventListener('click',()=>{Game.initAudio();Game.restart();});
+
+document.querySelector('.dpad .up')?.addEventListener('pointerdown',e=>{e.preventDefault();Game.initAudio();Game.changeDir(0,-1);});
+document.querySelector('.dpad .down')?.addEventListener('pointerdown',e=>{e.preventDefault();Game.initAudio();Game.changeDir(0,1);});
+document.querySelector('.dpad .left')?.addEventListener('pointerdown',e=>{e.preventDefault();Game.initAudio();Game.changeDir(-1,0);});
+document.querySelector('.dpad .right')?.addEventListener('pointerdown',e=>{e.preventDefault();Game.initAudio();Game.changeDir(1,0);});
+
+let tsx,tsy;
+const canvasEl=document.getElementById('c');
+canvasEl.addEventListener('touchstart',e=>{e.preventDefault();Game.initAudio();if(e.touches.length===1){tsx=e.touches[0].clientX;tsy=e.touches[0].clientY;}},{passive:false});
+canvasEl.addEventListener('touchend',e=>{
+  if(Game.gameOver){Game.restart();return;}
+  if(tsx==null)return;
+  const dx=(e.changedTouches[0]?.clientX||0)-tsx,dy=(e.changedTouches[0]?.clientY||0)-tsy;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<15)return;
+  if(Math.abs(dx)>Math.abs(dy))Game.changeDir(dx>0?1:-1,0);
+  else Game.changeDir(0,dy>0?1:-1);
+  tsx=null;tsy=null;
+});
+canvasEl.addEventListener('click',()=>{Game.initAudio();if(Game.gameOver||!Game.loop){Game.restart();}});
+
+document.querySelectorAll('.modal-overlay').forEach(ov=>{ov.addEventListener('click',e=>{if(e.target===ov)ov.classList.remove('active');});});
+window.addEventListener('resize',()=>{Game.resize();if(Router.current==='data'){UIRefresh.dataCenter();loadChartJs(()=>UIRefresh.renderCharts(DataManager.getStats()));}});
+
+function bootstrap(){
+  Game.resize();Game.draw();
+  UIRefresh.home();
+  document.getElementById('gHint').textContent=('ontouchstart' in window)?'滑动屏幕操控 · 躲避红色AI蛇 · 空格开始/暂停 · R重开':'方向键 / WASD 移动 · 空格开始/暂停 · R 重开 · 保护尾巴！';
+}
+bootstrap();
+</script>
+</body>
+</html>
